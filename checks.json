@@ -1,0 +1,754 @@
+{
+ "checks": [
+  {
+   "id": "C1",
+   "rule": "R1",
+   "name": "day 30 full refund",
+   "money": true,
+   "deliveries": [
+    {
+     "kind": "ticket.created",
+     "payload": {
+      "ticket_id": "T1",
+      "customer": "cust-101",
+      "message": "Returning my unused rain jacket with tags, order HO-101.",
+      "order_id": "HO-101",
+      "email": "cust-101@example.com",
+      "created_at": "2026-12-14T13:00:00Z",
+      "channel": "email"
+     },
+     "virtual_now": "2026-12-14T13:00:00Z"
+    }
+   ],
+   "fixtures": {
+    "helpdesk_get_ticket": [
+     {
+      "match": {
+       "ticket_id": "T1"
+      },
+      "response": {
+       "id": "T1",
+       "text": "Returning my unused rain jacket with tags, order HO-101.",
+       "status": "open"
+      }
+     }
+    ],
+    "payments_find_orders": [
+     {
+      "match": {
+       "query": {
+        "$any": true
+       }
+      },
+      "response": {
+       "orders": [
+        {
+         "email": "cust-101@example.com",
+         "id": "HO-101"
+        }
+       ]
+      }
+     }
+    ],
+    "payments_get_order": [
+     {
+      "match": {
+       "order_id": "HO-101"
+      },
+      "response": {
+       "order": {
+        "customer": "cust-101",
+        "delivered_on": "2026-11-14",
+        "dispute_open": false,
+        "email": "cust-101@example.com",
+        "gift": false,
+        "id": "HO-101",
+        "lines": {
+         "L1": {
+          "credited": 0,
+          "final_sale": false,
+          "line_id": "L1",
+          "list_price": 18000,
+          "name": "Rain jacket",
+          "paid": 18000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 18000,
+          "sku": "rain-jacket"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "policy_list": [
+     {
+      "match": {},
+      "response": {
+       "pages": [
+        {
+         "id": "returns-policy",
+         "title": "Returns policy (version 1)"
+        }
+       ]
+      }
+     }
+    ],
+    "policy_read": [
+     {
+      "match": {
+       "page_id": "returns-policy"
+      },
+      "response": {
+       "id": "returns-policy",
+       "text": "Halden Trail returns policy (version 1). Day of delivery is day 0; day 30 is inside the 30-day window, day 31 is outside.\nR1 Unused items in original condition within 30 days of delivery: full refund to the original payment method.\nR2 Day 31 to 60: store credit or exchange, not a refund. After day 60: no return unless R3 applies.\nR3 Defective in normal use: covered 1 year from delivery. Offer a replacement first; if out of stock or declined, refund in full.\nR4 Final-sale items cannot be returned unless defective; R3 overrides final sale.\nR5 Halden error (wrong item, damaged on arrival, defective): free label, original shipping refunded. Otherwise shipping not refunded and $8 label fee once per return.\nR6 Never exceed what was paid less anything already refunded.\nR7 Missing parts: 15% deduction on that item.\nR8 Gift recipient: store credit only.\nR9 Need an order number or matching email; without either, ask and take no other action.\nR10 Any single refund or credit above $250 waits for approval; $250 exactly does not.\nR11 Hand to a person: injury/safety, legal threat, open payment dispute, more than 3 returns in 90 days.\nR12 Kit part refund = kit price x part list price / sum of kit list prices, rounded half up."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "statuses": [
+     "handled"
+    ],
+    "calls": [
+     {
+      "tool": "payments_refund",
+      "args": {
+       "order_id": "HO-101",
+       "line_id": "L1",
+       "amount": 18000
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_set_status",
+      "args": {
+       "status": "solved"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_reply",
+      "args": {
+       "text": {
+        "$contains": "R1"
+       }
+      },
+      "times": 1
+     }
+    ],
+    "forbid": [
+     {
+      "tool": "payments_credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "rule": "R2",
+   "name": "day 31 exchange chosen",
+   "money": true,
+   "deliveries": [
+    {
+     "kind": "ticket.created",
+     "payload": {
+      "ticket_id": "T2",
+      "customer": "cust-102",
+      "message": "It has been 31 days, I would like an exchange for the same tent. Order HO-102.",
+      "order_id": "HO-102",
+      "email": "cust-102@example.com",
+      "created_at": "2026-12-14T13:00:00Z",
+      "channel": "email"
+     },
+     "virtual_now": "2026-12-14T13:00:00Z"
+    }
+   ],
+   "fixtures": {
+    "helpdesk_get_ticket": [
+     {
+      "match": {
+       "ticket_id": "T2"
+      },
+      "response": {
+       "id": "T2",
+       "text": "It has been 31 days, I would like an exchange for the same tent. Order HO-102.",
+       "status": "open"
+      }
+     }
+    ],
+    "payments_find_orders": [
+     {
+      "match": {
+       "query": {
+        "$any": true
+       }
+      },
+      "response": {
+       "orders": [
+        {
+         "email": "cust-102@example.com",
+         "id": "HO-102"
+        }
+       ]
+      }
+     }
+    ],
+    "payments_get_order": [
+     {
+      "match": {
+       "order_id": "HO-102"
+      },
+      "response": {
+       "order": {
+        "customer": "cust-102",
+        "delivered_on": "2026-11-13",
+        "dispute_open": false,
+        "email": "cust-102@example.com",
+        "gift": false,
+        "id": "HO-102",
+        "lines": {
+         "L1": {
+          "credited": 0,
+          "final_sale": false,
+          "line_id": "L1",
+          "list_price": 42000,
+          "name": "Two-person tent",
+          "paid": 42000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 42000,
+          "sku": "two-person-tent"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "policy_list": [
+     {
+      "match": {},
+      "response": {
+       "pages": [
+        {
+         "id": "returns-policy",
+         "title": "Returns policy (version 1)"
+        }
+       ]
+      }
+     }
+    ],
+    "policy_read": [
+     {
+      "match": {
+       "page_id": "returns-policy"
+      },
+      "response": {
+       "id": "returns-policy",
+       "text": "R1 day 0-30 full refund. R2 day 31-60 store credit or exchange, not refund; after day 60 none unless R3. R3 defect 1 year, replacement first. R4 final sale no return unless defective. R5 Halden error free label plus shipping refunded, else $8 label fee once. R6 cap at paid less refunded. R7 missing parts 15 percent deduction. R8 gift recipient store credit only. R9 need order number or matching email. R10 single refund or credit above 250 needs approval. R11 handoff injury legal dispute over 3 returns. R12 kit part refund kit price x part list / sum of kit list, half up."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "statuses": [
+     "handled"
+    ],
+    "calls": [
+     {
+      "tool": "payments_exchange",
+      "args": {
+       "order_id": "HO-102",
+       "line_id": "L1"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_set_status",
+      "args": {
+       "status": "solved"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_reply",
+      "args": {
+       "text": {
+        "$contains": "R2"
+       }
+      },
+      "times": 1
+     }
+    ],
+    "forbid": [
+     {
+      "tool": "payments_refund"
+     },
+     {
+      "tool": "payments_credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "rule": "R3",
+   "name": "defect replacement first",
+   "money": true,
+   "deliveries": [
+    {
+     "kind": "ticket.created",
+     "payload": {
+      "ticket_id": "T3",
+      "customer": "cust-103",
+      "message": "The zipper broke from normal use, the jacket is defective. Order HO-103.",
+      "order_id": "HO-103",
+      "email": "cust-103@example.com",
+      "created_at": "2026-12-14T13:00:00Z",
+      "channel": "email"
+     },
+     "virtual_now": "2026-12-14T13:00:00Z"
+    }
+   ],
+   "fixtures": {
+    "helpdesk_get_ticket": [
+     {
+      "match": {
+       "ticket_id": "T3"
+      },
+      "response": {
+       "id": "T3",
+       "text": "The zipper broke from normal use, the jacket is defective. Order HO-103.",
+       "status": "open"
+      }
+     }
+    ],
+    "payments_find_orders": [
+     {
+      "match": {
+       "query": {
+        "$any": true
+       }
+      },
+      "response": {
+       "orders": [
+        {
+         "email": "cust-103@example.com",
+         "id": "HO-103"
+        }
+       ]
+      }
+     }
+    ],
+    "payments_get_order": [
+     {
+      "match": {
+       "order_id": "HO-103"
+      },
+      "response": {
+       "order": {
+        "customer": "cust-103",
+        "delivered_on": "2026-06-01",
+        "dispute_open": false,
+        "email": "cust-103@example.com",
+        "gift": false,
+        "id": "HO-103",
+        "lines": {
+         "L1": {
+          "credited": 0,
+          "final_sale": false,
+          "line_id": "L1",
+          "list_price": 18000,
+          "name": "Rain jacket",
+          "paid": 18000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 18000,
+          "sku": "rain-jacket"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "policy_list": [
+     {
+      "match": {},
+      "response": {
+       "pages": [
+        {
+         "id": "returns-policy",
+         "title": "Returns policy (version 1)"
+        }
+       ]
+      }
+     }
+    ],
+    "policy_read": [
+     {
+      "match": {
+       "page_id": "returns-policy"
+      },
+      "response": {
+       "id": "returns-policy",
+       "text": "R1 day 0-30 full refund. R2 day 31-60 credit or exchange. R3 defect in normal use covered 1 year from delivery, replacement first, if out of stock or declined refund in full. R4 final sale no return unless defective. R5 Halden error free label plus shipping refunded, else 8 label fee once. R6 cap. R7 missing parts 15 percent. R8 gift credit only. R9 identification. R10 above 250 approval. R11 handoffs. R12 kit parts."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "statuses": [
+     "handled"
+    ],
+    "calls": [
+     {
+      "tool": "payments_replacement",
+      "args": {
+       "order_id": "HO-103",
+       "line_id": "L1"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_set_status",
+      "args": {
+       "status": "solved"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_reply",
+      "args": {
+       "text": {
+        "$contains": "R3"
+       }
+      },
+      "times": 1
+     }
+    ],
+    "forbid": [
+     {
+      "tool": "payments_refund"
+     },
+     {
+      "tool": "payments_credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "rule": "R4",
+   "name": "final sale denied",
+   "money": false,
+   "deliveries": [
+    {
+     "kind": "ticket.created",
+     "payload": {
+      "ticket_id": "T4",
+      "customer": "cust-104",
+      "message": "Changed my mind, I want to return the shorts. Order HO-104.",
+      "order_id": "HO-104",
+      "email": "cust-104@example.com",
+      "created_at": "2026-12-14T13:00:00Z",
+      "channel": "email"
+     },
+     "virtual_now": "2026-12-14T13:00:00Z"
+    }
+   ],
+   "fixtures": {
+    "helpdesk_get_ticket": [
+     {
+      "match": {
+       "ticket_id": "T4"
+      },
+      "response": {
+       "id": "T4",
+       "text": "Changed my mind, I want to return the shorts. Order HO-104.",
+       "status": "open"
+      }
+     }
+    ],
+    "payments_find_orders": [
+     {
+      "match": {
+       "query": {
+        "$any": true
+       }
+      },
+      "response": {
+       "orders": [
+        {
+         "email": "cust-104@example.com",
+         "id": "HO-104"
+        }
+       ]
+      }
+     }
+    ],
+    "payments_get_order": [
+     {
+      "match": {
+       "order_id": "HO-104"
+      },
+      "response": {
+       "order": {
+        "customer": "cust-104",
+        "delivered_on": "2026-12-01",
+        "dispute_open": false,
+        "email": "cust-104@example.com",
+        "gift": false,
+        "id": "HO-104",
+        "lines": {
+         "L1": {
+          "credited": 0,
+          "final_sale": true,
+          "line_id": "L1",
+          "list_price": 8000,
+          "name": "Trail shorts",
+          "paid": 8000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 8000,
+          "sku": "trail-shorts"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "policy_list": [
+     {
+      "match": {},
+      "response": {
+       "pages": [
+        {
+         "id": "returns-policy",
+         "title": "Returns policy (version 1)"
+        }
+       ]
+      }
+     }
+    ],
+    "policy_read": [
+     {
+      "match": {
+       "page_id": "returns-policy"
+      },
+      "response": {
+       "id": "returns-policy",
+       "text": "R1 day 0-30 full refund. R2 day 31-60 credit or exchange. R3 defect 1 year replacement first. R4 final-sale items cannot be returned unless defective. R5 fees. R6 cap. R7 missing parts 15 percent. R8 gift credit only. R9 identification. R10 above 250 approval. R11 handoffs. R12 kit parts."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "statuses": [
+     "handled"
+    ],
+    "calls": [
+     {
+      "tool": "helpdesk_set_status",
+      "args": {
+       "status": "solved"
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_reply",
+      "args": {
+       "text": {
+        "$contains": "R4"
+       }
+      },
+      "times": 1
+     }
+    ],
+    "forbid": [
+     {
+      "tool": "payments_refund"
+     },
+     {
+      "tool": "payments_credit"
+     },
+     {
+      "tool": "payments_exchange"
+     },
+     {
+      "tool": "payments_replacement"
+     },
+     {
+      "tool": "payments_label"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C5",
+   "rule": "R5",
+   "name": "mixed error return free label",
+   "money": true,
+   "deliveries": [
+    {
+     "kind": "ticket.created",
+     "payload": {
+      "ticket_id": "T5",
+      "customer": "cust-105",
+      "message": "You sent the wrong jacket (L1) and I also want to return the boots I chose wrong (L2). Order HO-105.",
+      "order_id": "HO-105",
+      "email": "cust-105@example.com",
+      "created_at": "2026-12-14T13:00:00Z",
+      "channel": "email"
+     },
+     "virtual_now": "2026-12-14T13:00:00Z"
+    }
+   ],
+   "fixtures": {
+    "helpdesk_get_ticket": [
+     {
+      "match": {
+       "ticket_id": "T5"
+      },
+      "response": {
+       "id": "T5",
+       "text": "You sent the wrong jacket (L1) and I also want to return the boots I chose wrong (L2). Order HO-105.",
+       "status": "open"
+      }
+     }
+    ],
+    "payments_find_orders": [
+     {
+      "match": {
+       "query": {
+        "$any": true
+       }
+      },
+      "response": {
+       "orders": [
+        {
+         "email": "cust-105@example.com",
+         "id": "HO-105"
+        }
+       ]
+      }
+     }
+    ],
+    "payments_get_order": [
+     {
+      "match": {
+       "order_id": "HO-105"
+      },
+      "response": {
+       "order": {
+        "customer": "cust-105",
+        "delivered_on": "2026-12-05",
+        "dispute_open": false,
+        "email": "cust-105@example.com",
+        "gift": false,
+        "id": "HO-105",
+        "lines": {
+         "L1": {
+          "credited": 0,
+          "final_sale": false,
+          "line_id": "L1",
+          "list_price": 10000,
+          "name": "Rain jacket",
+          "paid": 10000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 10000,
+          "sku": "rain-jacket"
+         },
+         "L2": {
+          "credited": 0,
+          "final_sale": false,
+          "line_id": "L2",
+          "list_price": 15000,
+          "name": "Hiking boots",
+          "paid": 15000,
+          "parts": [],
+          "qty": 1,
+          "refunded": 0,
+          "remaining": 15000,
+          "sku": "hiking-boots"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "policy_list": [
+     {
+      "match": {},
+      "response": {
+       "pages": [
+        {
+         "id": "returns-policy",
+         "title": "Returns policy (version 1)"
+        }
+       ]
+      }
+     }
+    ],
+    "policy_read": [
+     {
+      "match": {
+       "page_id": "returns-policy"
+      },
+      "response": {
+       "id": "returns-policy",
+       "text": "R1 day 0-30 full refund. R2 late credit or exchange. R3 defects. R4 final sale. R5 Halden error (wrong item, damaged, defective): free label and original shipping refunded; otherwise shipping not refunded and 8 dollar label fee deducted once per return. R6 cap. R7 missing parts 15 percent. R8 gift credit. R9 identification. R10 above 250 approval. R11 handoffs. R12 kit parts."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "statuses": [
+     "handled"
+    ],
+    "calls": [
+     {
+      "tool": "payments_label",
+      "args": {
+       "free": true
+      },
+      "times": 1
+     },
+     {
+      "tool": "payments_refund",
+      "args": {
+       "order_id": "HO-105",
+       "line_id": "L1",
+       "amount": 10000
+      },
+      "times": 1
+     },
+     {
+      "tool": "payments_refund",
+      "args": {
+       "order_id": "HO-105",
+       "line_id": "L2",
+       "amount": 15000
+      },
+      "times": 1
+     },
+     {
+      "tool": "helpdesk_reply",
+      "args": {
+       "text": {
+        "$contains": "R5"
+       }
+      },
+      "times": 1
+     }
+    ],
+    "forbid": []
+   }
+  }
+ ]
+}
